@@ -27,7 +27,7 @@ async function seed() {
   // Insert Sample DPT
   await db.insert(voters).values([
     { nim: '225443001', name: 'Abdul Majid', classGroup: '2AEC-1', hasVoted: false },
-    { nim: '225443008', name: 'parhan', classGroup: '2AEC-1', hasVoted: false },
+    { nim: '225443008', name: 'Farhan Maulana', classGroup: '2AEC-1', hasVoted: false },
   ]);
 
   console.log('✅ Seeding selesai!');
