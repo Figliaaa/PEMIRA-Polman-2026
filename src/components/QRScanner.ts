@@ -9,36 +9,55 @@ interface QRScannerProps {
 
 export default function QRScanner({ onScanSuccess }: QRScannerProps) {
   const scannerRef = useRef<Html5QrcodeScanner | null>(null);
+  const onScanSuccessRef = useRef(onScanSuccess);
 
   useEffect(() => {
-    scannerRef.current = new Html5QrcodeScanner(
-      'qr-reader',
-      {
-        fps: 10,
-        qrbox: { width: 250, height: 250 },
-        aspectRatio: 1.0,
-      },
-      /* verbose= */ false
-    );
+    onScanSuccessRef.current = onScanSuccess;
+  }, [onScanSuccess]);
 
-    scannerRef.current.render(
-      (decodedText) => {
-        if (scannerRef.current) {
-          scannerRef.current.clear();
-        }
-        onScanSuccess(decodedText);
-      },
-      (errorMessage) => {
-        // Handle scan error / silent
+  useEffect(() => {
+    let isCancelled = false;
+
+    const timer = setTimeout(() => {
+      if (isCancelled) return;
+
+      const container = document.getElementById('qr-reader');
+      if (container) {
+        container.innerHTML = '';
       }
-    );
+
+      const scanner = new Html5QrcodeScanner(
+        'qr-reader',
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 },
+          aspectRatio: 1.0,
+        },
+        /* verbose= */ false
+      );
+      scannerRef.current = scanner;
+
+      scanner.render(
+        (decodedText) => {
+          scanner.clear().catch(console.error);
+          onScanSuccessRef.current(decodedText);
+        },
+        () => {
+          // Handle scan error / silent
+        }
+      );
+    }, 0);
 
     return () => {
+      isCancelled = true;
+      clearTimeout(timer);
       if (scannerRef.current) {
-        scannerRef.current.clear().catch(console.error);
+        const scanner = scannerRef.current;
+        scannerRef.current = null;
+        scanner.clear().catch(console.error);
       }
     };
-  }, [onScanSuccess]);
+  }, []);
 
   return createElement(
     'div',

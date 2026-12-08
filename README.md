@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PEMIRA KM POLMAN 2026
 
-## Getting Started
+Sistem Pemungutan Suara Elektronik Terintegrasi untuk Pemilihan Raya (PEMIRA) KM POLMAN 2026, dilengkapi pemindaian QR Code KTM dan penyimpanan suara anonim berbasis SQLite.
 
-First, run the development server:
+## Tech Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Framework**: Next.js 16 (App Router, Turbopack), React 19, TypeScript
+- **Styling**: Tailwind CSS v4
+- **Database**: SQLite (`pemira.db`, WAL mode) dengan `better-sqlite3` & Drizzle ORM
+- **QR Scanner**: `html5-qrcode`
+- **Autentikasi Sesi Voting**: JWT (`jose`, HS256, masa berlaku 10 menit)
+
+## Prasyarat
+
+- Node.js & npm
+
+## Cara Menjalankan
+
+1. **Install dependensi**
+
+   ```bash
+   npm install
+   ```
+
+2. **Database**
+
+   File database `pemira.db` sudah tersedia untuk uji coba. Jika ingin membuat ulang skema atau mengisi data awal secara manual:
+
+   ```bash
+   npx drizzle-kit push
+   npx tsx src/db/seed.ts
+   ```
+
+   Data contoh pada `src/db/seed.ts`:
+   - **DPT (`voters`)**: NIM `225443001` (Abdul Majid, `2AEC-1`), `225443008` (Farhan Maulana, `2AEC-1`)
+   - **Paslon (`candidates`)**: No. 1 (Ahmad Fauzi & Siti Rahma), No. 2 (Budi Santoso & Dewi Lestari)
+
+3. **Jalankan server development**
+
+   ```bash
+   npm run dev
+   ```
+
+   Buka [http://localhost:3000](http://localhost:3000) di browser.
+
+   Jika mengakses kamera QR scanner dari perangkat lain di jaringan lokal, gunakan mode HTTPS:
+
+   ```bash
+   npm run dev:https
+   ```
+
+   Untuk menghentikan server di terminal, tekan `Ctrl + C`.
+
+## Variabel Environment (Opsional)
+
+- `JWT_SECRET`: Kunci rahasia untuk menandatangani token sesi voting (`src/lib/auth.ts`). Jika tidak diisi, aplikasi menggunakan nilai fallback bawaan untuk pengembangan lokal.
+
+## Struktur Proyek
+
+```text
+src/
+├── app/
+│   ├── api/auth/qr-scan/route.ts  # Verifikasi QR/NIM ke DPT & buat token sesi
+│   ├── globals.css                # Styling global & penyesuaian video scanner
+│   ├── layout.tsx                 # Root layout aplikasi
+│   └── page.tsx                   # Alur utama voting (SCAN → CONFIRM → VOTE → SUCCESS)
+├── components/
+│   └── QRScanner.ts               # Komponen pemindai QR KTM (html5-qrcode)
+├── db/
+│   ├── index.ts                   # Koneksi SQLite (WAL mode) & Drizzle ORM
+│   ├── schema.ts                  # Skema tabel voters, candidates, dan votes (anonim)
+│   └── seed.ts                    # Data awal paslon & contoh DPT
+└── lib/
+    └── auth.ts                    # Helper JWT sesi voting
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Skrip yang Tersedia
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Perintah | Deskripsi |
+| --- | --- |
+| `npm run dev` | Menjalankan server development (`next dev`) |
+| `npm run dev:https` | Menjalankan server development dengan HTTPS di `0.0.0.0` |
+| `npm run build` | Build aplikasi untuk produksi |
+| `npm run start` | Menjalankan hasil build produksi |
+| `npm run lint` | Menjalankan ESLint |
